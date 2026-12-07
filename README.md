@@ -58,7 +58,8 @@ folder name if it has a space in it.
   build countdown); walk over them or click them (generous click area)
 - Energy economy, scoring, 3-star rating, save.json (best stars/score, unlocks)
 - Effects: pooled particles, screen shake, hit flash, damage numbers, lightning, beams
-- Final pixel-art sprites with animations (Vance walk/shoot/downed, 2-frame cycles for every alien),
+- Final pixel-art sprites with animations (Vance walk/shoot/downed, 2-frame cycles for every alien,
+  projectile sprites, textured beams and lightning, a 4-frame explosion),
   chiptune sound effects and a looping music track (see "Art & sound")
 
 ## Still to build
@@ -79,7 +80,7 @@ data/towers.json            tower stats per tier
 data/enemies.json           enemy stats
 data/items.json             loot table
 data/levels/sector1-3.json  tile maps (40x20), waves, lanes, hive-wall events
-assets/sprites/             final sprite PNGs (29 files)
+assets/sprites/             final sprite PNGs (45 files)
 assets/sounds/music.ogg     looping background music
 tools/export_sprites.py     re-exports the sprite PNGs from their pixel maps
 game/

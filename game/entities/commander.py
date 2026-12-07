@@ -48,11 +48,13 @@ class Repair(State):
     def update(self, c, dt):
         c.apply_physics(dt, (0, 0))      # stand still while repairing
         t = c.repair_target
-        if (not c.repair_input or t is None or t.health.ratio >= 1
+        if (not c.repair_input or t is None or t not in c.system.towers.towers
+                or (t.health.ratio >= 1 and t.disabled_timer <= 0)
                 or c.pos.distance_squared_to((t.x, t.y)) > S.REPAIR_RANGE ** 2):
             c.repair_target = None
             return "idle"
         t.health.heal(t.health.max_hp / S.REPAIR_TIME * dt)
+        t.disabled_timer = 0.0       # repairing also clears an EMP
         return None
 
 
@@ -131,7 +133,7 @@ class Commander(pygame.sprite.Sprite):
         self.blaster.trigger()
         aim = self.system.projectiles.fire_at(
             self.pos.x, self.pos.y, target, S.BLASTER_SPEED, S.BLASTER_DAMAGE,
-            color=S.CYAN, hits_air=True, radius=2)
+            color=S.CYAN, hits_air=True, radius=2, sprite="proj_blaster")
         self.aim_angle = math.atan2(aim[1] - self.pos.y, aim[0] - self.pos.x)
         self.facing_left = math.cos(self.aim_angle) < 0
         self.system.audio.play("blaster")
@@ -188,9 +190,11 @@ class Commander(pygame.sprite.Sprite):
         tint = "white" if self.hurt_timer > 0 else None
         assets.blit_centered(screen, frame, (x, y), flip=self.facing_left, tint=tint)
         if self.fsm.name == "shoot":
-            mx = x + math.cos(self.aim_angle) * 14
-            my = y + math.sin(self.aim_angle) * 14
-            pygame.draw.circle(screen, S.CYAN, (int(mx), int(my)), 3)
+            if self.blaster.remaining > self.blaster.duration - 0.08:   # just fired
+                mx = x + math.cos(self.aim_angle) * 16
+                my = y + math.sin(self.aim_angle) * 16
+                assets.blit_centered(screen, "fx_muzzle_cyan", (mx, my),
+                                     angle=-math.degrees(self.aim_angle))
         if self.fsm.name == "repair" and self.repair_target:
             t = self.repair_target
             pts = []
@@ -199,7 +203,7 @@ class Commander(pygame.sprite.Sprite):
                 px = x + (t.x + offset[0] - x) * f + random.uniform(-3, 3)
                 py = y + (t.y + offset[1] - y) * f + random.uniform(-3, 3)
                 pts.append((px, py))
-            pygame.draw.lines(screen, S.GREEN, False, pts, 2)
+            assets.draw_textured_line(screen, "fx_repair_beam", pts, width=5)
         # HP bar
         pygame.draw.rect(screen, (30, 0, 0), (x - 14, y - 22, 28, 4))
         pygame.draw.rect(screen, S.CYAN, (x - 14, y - 22, int(28 * self.health.ratio), 4))

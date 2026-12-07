@@ -29,6 +29,7 @@ class EffectsSystem:
         self.rings = []       # [x, y, radius, color, life, max_life, width]
         self.bolts = []       # [points, life, color]
         self.beams = []       # [x1, y1, x2, y2, color, life, max_life]
+        self.anims = []       # [x, y, time, scale] explosion animations
         self.trauma = 0.0     # screen shake amount 0..1
         self.flash_color = None
         self.flash_time = 0.0
@@ -44,7 +45,10 @@ class EffectsSystem:
             p.spawn(x, y, math.cos(a) * s, math.sin(a) * s,
                     random.uniform(0.5, 1.0) * life, color, size, drag, gravity)
 
+    EXPLOSION_FPS = 16
+
     def explosion(self, x, y, color=S.ORANGE, count=24):
+        self.anims.append([x, y, 0.0, 0.5 + count / 36])   # fx_explosion_0..3
         self.burst(x, y, color, count, 220, 0.5, 4)
         self.burst(x, y, S.ENERGY, count // 2, 120, 0.3, 3)
         self.ring(x, y, 28, color, 0.25)
@@ -133,6 +137,9 @@ class EffectsSystem:
         for b in self.beams:
             b[5] -= dt
         self.beams = [b for b in self.beams if b[5] > 0]
+        for a in self.anims:
+            a[2] += dt
+        self.anims = [a for a in self.anims if a[2] * self.EXPLOSION_FPS < 4]
 
     def on_render(self, screen, offset):
         ox, oy = offset
@@ -142,17 +149,21 @@ class EffectsSystem:
             rad = int(radius * (0.4 + 0.6 * grow))
             if rad > width:
                 pygame.draw.circle(screen, color, (int(x + ox), int(y + oy)), rad, width)
+        for x, y, t, scale in self.anims:
+            img = self.assets.image(f"fx_explosion_{min(3, int(t * self.EXPLOSION_FPS))}")
+            if scale != 1:
+                img = pygame.transform.scale(img, (int(img.get_width() * scale), int(img.get_height() * scale)))
+            screen.blit(img, img.get_rect(center=(int(x + ox), int(y + oy))))
         for p in self.particles.active:
             size = max(1, int(p.size * (p.life / p.max_life) + 0.5))
             screen.fill(p.color, (int(p.x + ox), int(p.y + oy), size, size))
         for pts, life, color in self.bolts:
             shifted = [(x + ox, y + oy) for x, y in pts]
-            pygame.draw.lines(screen, S.WHITE, False, shifted, 3)
-            pygame.draw.lines(screen, color, False, shifted, 1)
+            self.assets.draw_textured_line(screen, "fx_bolt", shifted, width=5)
         for x1, y1, x2, y2, color, life, max_life in self.beams:
-            w = max(1, int(6 * life / max_life))
-            pygame.draw.line(screen, color, (x1 + ox, y1 + oy), (x2 + ox, y2 + oy), w + 2)
-            pygame.draw.line(screen, S.WHITE, (x1 + ox, y1 + oy), (x2 + ox, y2 + oy), max(1, w // 2))
+            w = max(2, int(10 * life / max_life))
+            self.assets.draw_textured_line(screen, "fx_rail", [(x1 + ox, y1 + oy), (x2 + ox, y2 + oy)],
+                                           width=w, alpha=int(255 * min(1.0, 0.4 + life / max_life)))
         for x, y, surf, life, max_life in self.texts:
             surf.set_alpha(int(255 * min(1.0, life / max_life * 2)))
             screen.blit(surf, surf.get_rect(center=(int(x + ox), int(y + oy))))

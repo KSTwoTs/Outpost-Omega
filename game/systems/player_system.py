@@ -91,9 +91,8 @@ class PlayerSystem:
             # Shrinking targeting circle while the strike charges.
             frac = t / S.ORBITAL_DELAY
             r = int(S.ORBITAL_RADIUS * (0.3 + 0.7 * frac))
-            pygame.draw.circle(screen, S.RED, (int(x + offset[0]), int(y + offset[1])), r, 2)
-            pygame.draw.line(screen, S.RED, (x - 8, y), (x + 8, y), 2)
-            pygame.draw.line(screen, S.RED, (x, y - 8), (x, y + 8), 2)
+            reticle = pygame.transform.scale(assets.image("fx_reticle"), (r * 2, r * 2))
+            screen.blit(reticle, reticle.get_rect(center=(int(x + offset[0]), int(y + offset[1]))))
 
     def render_aim(self, screen, mouse):
         if not self.aiming_orbital or mouse[1] >= S.MAP_H:

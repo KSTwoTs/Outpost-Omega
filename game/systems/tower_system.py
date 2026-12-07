@@ -148,7 +148,7 @@ class TowerSystem:
     def nearest_damaged_tower(self, x, y, rng):
         best, best_d = None, rng * rng
         for t in self.towers:
-            if t.health.ratio < 1:
+            if t.health.ratio < 1 or t.disabled_timer > 0:
                 d = dist_sq(x, y, t.x, t.y)
                 if d <= best_d:
                     best, best_d = t, d
@@ -177,7 +177,7 @@ class TowerSystem:
             muzzle = (tower.x + math.cos(tower.angle) * 16, tower.y + math.sin(tower.angle) * 16)
             aim = self.projectiles.fire_at(muzzle[0], muzzle[1], target, st["projectile_speed"],
                                            st["damage"], color=S.ORANGE,
-                                           hits_air=tower.can_target_air)
+                                           hits_air=tower.can_target_air, sprite="proj_pulse")
             tower.aim_at(*aim)
             tower.muzzle_timer = 0.1
             self.effects.muzzle(muzzle[0], muzzle[1], tower.angle)
@@ -257,7 +257,8 @@ class TowerSystem:
         st = tower.stats
         self.projectiles.fire_at(tower.x, tower.y, target, st["projectile_speed"], st["damage"],
                                  color=S.RED, hits_air=True, radius=4, lead=False, life=3.0,
-                                 homing_target=target, turn_rate=st["turn_rate"], splash=st["splash"])
+                                 homing_target=target, turn_rate=st["turn_rate"], splash=st["splash"],
+                                 sprite="proj_missile")
         self.audio.play("missile")
 
     # ---- loop ----------------------------------------------------------------------

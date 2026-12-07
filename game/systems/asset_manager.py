@@ -148,10 +148,60 @@ SPRITE_NAMES = [
     "skitter_0", "skitter_1", "brute_0", "brute_1", "glider_0", "glider_1",
     "brood_sac_0", "brood_sac_1", "saboteur_0", "saboteur_1", "detonator_0", "detonator_1",
     "hive_overseer_0", "hive_overseer_1",
+    "proj_pulse", "proj_blaster", "proj_missile", "fx_smoke",
+    "fx_muzzle", "fx_muzzle_cyan", "fx_rail", "fx_bolt", "fx_repair_beam",
+    "fx_explosion_0", "fx_explosion_1", "fx_explosion_2", "fx_explosion_3",
+    "fx_reticle", "icon_broken", "icon_emp",
     "tower_base", "turret_pulse", "turret_tesla", "turret_cryo",
     "turret_railgun", "turret_missile", "core",
     "energy_crystal", "repair_kit", "overcharge", "shield_battery",
 ]
+
+
+# ---- Projectiles and effects (all point right; rotated at draw time) --------
+PROJ_PULSE = ["..oyy.", "ooywwy", "..oyy."]                # turret bolt
+PROJ_BLASTER = ["..bcc.", "bbcwwc", "..bcc."]              # Vance's blaster
+PROJ_MISSILE = [".kk.....", "okSSSSr.", "ykSwSSrr", "okSSSSr.", ".kk....."]
+FX_SMOKE = [".dd.", "dssd", "dssd", ".dd."]                 # missile exhaust puff
+FX_MUZZLE = ["..o...", ".yyo..", "wwwyyo", ".yyo..", "..o..."]
+FX_MUZZLE_CYAN = ["..b...", ".ccb..", "wwwccb", ".ccb..", "..b..."]
+# Beam / bolt textures: stretched along a line segment (x = along the line).
+FX_RAIL = ["bbbbbbbb", "cccccccc", "wwwwwwww", "cccccccc", "bbbbbbbb"]
+FX_BOLT = ["bccccccb", "cwwwwwwc", "bccccccb"]
+FX_REPAIR_BEAM = ["GggggggG", "gwwwwwwg", "GggggggG"]
+FX_RETICLE = [
+    ".....rrrrrr.....", "...rr......rr...", "..r....rr....r..", ".r.....rr.....r.",
+    ".r............r.", "r..............r", "r..............r", "r.rrr..ww..rrr.r",
+    "r.rrr..ww..rrr.r", "r..............r", "r..............r", ".r............r.",
+    ".r.....rr.....r.", "..r....rr....r..", "...rr......rr...", ".....rrrrrr.....",
+]
+ICON_BROKEN = [  # tower at 0 HP: red X with a spark
+    "rr....rr", "rrr..rrr", ".rrrrrr.", "..rrrr..", "..rrrr..", ".rrrrrr.", "rrr..rrr", "rr....rr",
+]
+ICON_EMP = [  # tower EMP'd: cyan lightning glyph
+    "....cc..", "...cc...", "..ccw...", ".cwwwcc.", "...ccc..", "..cc....", ".cc.....", ".c......",
+]
+
+
+def _explosion(frame):
+    """4-frame explosion: flash -> fireball -> breaking up -> smoke."""
+    import random as _r
+    rnd = _r.Random(42 + frame)
+    size = 24
+    surf = pygame.Surface((size * 2, size * 2), pygame.SRCALPHA)
+    layers = [
+        [(S.ENERGY, 7), (S.WHITE, 5)],
+        [(S.ORANGE, 11), (S.ENERGY, 8), (S.WHITE, 4)],
+        [(S.RED, 12), (S.ORANGE, 9), (S.ENERGY, 4)],
+        [((70, 62, 60), 12), ((110, 98, 92), 8)],
+    ][frame]
+    for color, r in layers:
+        for y in range(size):
+            for x in range(size):
+                d = ((x - size / 2 + 0.5) ** 2 + (y - size / 2 + 0.5) ** 2) ** 0.5
+                if d <= r + rnd.uniform(-1.2, 1.2) and (frame < 2 or rnd.random() > 0.18 * frame):
+                    surf.fill(color, (x * 2, y * 2, 2, 2))
+    return surf
 
 
 def from_pixels(rows, scale=2):
@@ -254,8 +304,20 @@ def _item(kind):
     return s
 
 
+FX_MAPS = {
+    "proj_pulse": PROJ_PULSE, "proj_blaster": PROJ_BLASTER, "proj_missile": PROJ_MISSILE,
+    "fx_smoke": FX_SMOKE, "fx_muzzle": FX_MUZZLE, "fx_muzzle_cyan": FX_MUZZLE_CYAN,
+    "fx_rail": FX_RAIL, "fx_bolt": FX_BOLT, "fx_repair_beam": FX_REPAIR_BEAM,
+    "fx_reticle": FX_RETICLE, "icon_broken": ICON_BROKEN, "icon_emp": ICON_EMP,
+}
+
+
 def build_sprite(name):
     """Draw a sprite from its pixel map / drawing code (source of the PNGs)."""
+    if name in FX_MAPS:
+        return from_pixels(FX_MAPS[name])
+    if name.startswith("fx_explosion_"):
+        return _explosion(int(name[-1]))
     if name == "commander_shoot":
         return from_pixels(COMMANDER_SHOOT_TOP + COMMANDER_LEGS[0])
     if name == "commander_0":
@@ -339,6 +401,21 @@ class AssetManager:
                 img = pygame.transform.rotate(img, bucket)
             self._rotated[key] = img
         return img
+
+    def draw_textured_line(self, screen, name, points, width=None, alpha=255):
+        """Draw a polyline by stretching a beam texture (fx_rail, fx_bolt, ...)
+        along each segment. width: thickness in px (default: texture height)."""
+        tex = self.image(name)
+        h = width or tex.get_height()
+        for (ax, ay), (bx, by) in zip(points, points[1:]):
+            length = math.hypot(bx - ax, by - ay)
+            if length < 1:
+                continue
+            seg = pygame.transform.scale(tex, (int(length) + 2, max(1, int(h))))
+            seg = pygame.transform.rotate(seg, -math.degrees(math.atan2(by - ay, bx - ax)))
+            if alpha < 255:
+                seg.set_alpha(alpha)
+            screen.blit(seg, seg.get_rect(center=((ax + bx) / 2, (ay + by) / 2)))
 
     def blit_centered(self, screen, name, pos, offset=(0, 0), **variant):
         img = self.get(name, **variant)

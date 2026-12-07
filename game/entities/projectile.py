@@ -1,7 +1,6 @@
 """Projectile: a pooled bullet / missile. ProjectileSystem owns the pool."""
 import math
 
-import pygame
 
 
 class Projectile:
@@ -20,10 +19,11 @@ class Projectile:
         self.homing_target = None  # enemy for missiles
         self.turn_rate = 0.0       # radians per second
         self.trail = []
+        self.sprite = "proj_pulse"
 
     def spawn(self, x, y, dx, dy, speed, damage, color, radius=3, life=1.5,
               hits_air=True, ignore_armor=False, splash=0, homing_target=None,
-              turn_rate=0.0):
+              turn_rate=0.0, sprite="proj_pulse"):
         length = math.hypot(dx, dy) or 1.0
         self.x, self.y = x, y
         self.vx, self.vy = dx / length * speed, dy / length * speed
@@ -38,6 +38,7 @@ class Projectile:
         self.homing_target = homing_target
         self.turn_rate = turn_rate
         self.trail = []
+        self.sprite = sprite
         return self
 
     def steer(self, dt):
@@ -64,11 +65,9 @@ class Projectile:
         if self.life <= 0:
             self.active = False
 
-    def render(self, screen, offset):
-        ox, oy = offset
-        if len(self.trail) >= 2:
-            pts = [(int(px + ox), int(py + oy)) for px, py in self.trail] + \
-                  [(int(self.x + ox), int(self.y + oy))]
-            pygame.draw.lines(screen, self.color, False, pts, 2)
-        pygame.draw.circle(screen, (255, 255, 255), (int(self.x + ox), int(self.y + oy)), self.radius)
-        pygame.draw.circle(screen, self.color, (int(self.x + ox), int(self.y + oy)), self.radius, 1)
+    def render(self, screen, assets, offset):
+        if self.sprite == "proj_missile":
+            for px, py in self.trail[:-1]:          # exhaust smoke behind it
+                assets.blit_centered(screen, "fx_smoke", (px, py), offset)
+        angle = -math.degrees(math.atan2(self.vy, self.vx))
+        assets.blit_centered(screen, self.sprite, (self.x, self.y), offset, angle=angle)

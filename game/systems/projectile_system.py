@@ -83,8 +83,9 @@ class ProjectileSystem:
             self.effects.sparks(p.x, p.y, p.color)
 
     def on_render(self, screen, offset):
+        assets = self.effects.assets
         for p in self.pool.active:
-            p.render(screen, offset)
+            p.render(screen, assets, offset)
 
     def clear(self):
         self.pool.clear()

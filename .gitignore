@@ -8,3 +8,6 @@ CLAUDE.local.md
 
 # Built submission zips
 *.zip
+
+# Claude working files saved in the project folder
+Claude outputs/

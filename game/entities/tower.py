@@ -132,14 +132,19 @@ class Tower:
         else:
             angle = -math.degrees(self.angle)
         assets.blit_centered(screen, f"turret_{self.kind}", (x, y), angle=angle)
+        if self.muzzle_timer > 0:
+            mx = x + math.cos(self.angle) * 18
+            my = y + math.sin(self.angle) * 18
+            assets.blit_centered(screen, "fx_muzzle", (mx, my), angle=-math.degrees(self.angle))
         # Tier pips
         for i in range(self.tier + 1):
             pygame.draw.rect(screen, S.ENERGY, (x - 10 + i * 8, y + 11, 5, 3))
         if self.overcharge_timer > 0:
             pygame.draw.circle(screen, S.ORANGE, (int(x), int(y)), 17, 2)
         if self.fsm.name == "disabled":
-            pygame.draw.line(screen, S.RED, (x - 10, y - 10), (x + 10, y + 10), 3)
-            pygame.draw.line(screen, S.RED, (x + 10, y - 10), (x - 10, y + 10), 3)
+            icon = "icon_emp" if self.disabled_timer > 0 and not self.health.is_dead else "icon_broken"
+            if icon == "icon_broken" or int(self.pulse_t * 6) % 2 == 0:   # EMP icon flickers
+                assets.blit_centered(screen, icon, (x, y))
         if self.health.ratio < 1:
             pygame.draw.rect(screen, (30, 0, 0), (x - 14, y - 19, 28, 3))
             pygame.draw.rect(screen, S.CYAN, (x - 14, y - 19, int(28 * self.health.ratio), 3))

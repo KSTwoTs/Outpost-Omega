@@ -43,7 +43,7 @@ F1 .................. Debug overlay (waypoints, ranges, spatial hash, hitboxes,
 ==========================================================================
 MILESTONE 3 DELIVERY CHECKLIST
 ==========================================================================
-Final sprites ........ All 29 sprites are final pixel art, shipped as PNGs in
+Final sprites ........ All 45 sprites are final pixel art, shipped as PNGs in
                        assets/sprites/ (see Task 8). Every entity in the game
                        has its final graphics.
 Final game mechanics . Build/wave loop, Energy economy, 5 towers with 3 tiers,
@@ -89,7 +89,8 @@ I worked alone, so every item below was developed by me.
       * Finite state machine: Idle, Move, Shoot, Repair, Downed 1 Pts.
       * Auto-blaster: targets the closest alien within 160 px,
         4 shots/sec, with lead targeting 2 Pts.
-      * Repair ability (hold E) restores tower HP over 2 seconds 1 Pts.
+      * Repair ability (hold E) restores tower HP over 2 seconds and
+        clears an EMP 1 Pts.
       * Orbital Strike: aim, 1 s delay, splash damage with falloff,
         knockback, screen shake, 45 s cooldown 1 Pts.
       * Downed at 0 HP, respawns at the Core after 5 s 1 Pts.
@@ -196,8 +197,11 @@ I worked alone, so every item below was developed by me.
 
 * Task 8: Graphics, Effects, UI and Audio
    * Trenton McDonald 10 Pts:
-      * Final sprite art: 29 pixel-art sprites (Commander, 7 aliens,
-        5 turrets + tower base, Omega Core, 4 items) in the game
+      * Final sprite art: 45 pixel-art sprites (Commander, 7 aliens,
+        5 turrets + tower base, Omega Core, 4 items, projectiles -
+        pulse bolt, blaster shot, missile and its exhaust - beam and
+        lightning textures, a 4-frame explosion, muzzle flashes, the
+        Orbital Strike reticle and EMP/broken tower icons) in the game
         palette, authored as pixel maps and exported to
         assets/sprites/*.png with tools/export_sprites.py; AssetManager
         loads the PNGs and caches rotated, flipped and tinted
@@ -207,9 +211,10 @@ I worked alone, so every item below was developed by me.
         cycles, wing flaps, Brood Sac pulse, Detonator fuse spark, boss
         stomp) 1 Pts.
       * Pooled particle system and effects: explosions, sparks, alien
-        goo, muzzle flashes, screen shake, hit flash, floating damage
-        numbers, red flash on Core hits, lightning bolts, railgun
-        beams, EMP and shield rings 2 Pts.
+        goo, animated explosions, sprite muzzle flashes, screen shake,
+        hit flash, floating damage numbers, red flash on Core hits,
+        textured lightning bolts, railgun beams and repair beam, EMP and
+        shield rings 2 Pts.
       * HUD and menus: Core HP, Energy, score, tower build buttons,
         selected-tower panel, wave info, Commander HP and Orbital
         cooldown, boss HP bar, toasts and wave banners, menu starfield,

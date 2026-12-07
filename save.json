@@ -1,5 +1,10 @@
 {
-  "unlocked": 1,
-  "sectors": {},
+  "unlocked": 3,
+  "sectors": {
+    "sector1": {
+      "stars": 3,
+      "score": 6034
+    }
+  },
   "difficulty": "Normal"
 }
